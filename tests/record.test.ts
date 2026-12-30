@@ -172,6 +172,57 @@ describe('PDN', () => {
     expect(game.getHeaders().Result).toBe('1/2-1/2')
   })
 
+  it('drops the old start position tags when the board is replaced', () => {
+    const pdn = '[White "A"]\n[SetUp "1"]\n[FEN "W:W28:B1"]\n\n1. 28-23 *'
+    const edits: ((game: Draughts) => void)[] = [
+      (game) => game.reset(),
+      (game) => game.load('W:W40:B2'),
+      (game) => void game.put({ color: 'b', type: 'm' }, 5),
+    ]
+    for (const edit of edits) {
+      const game = new Draughts()
+      game.loadPdn(pdn)
+      expect(game.getHeaders().FEN).toBe('W:W28:B1')
+      edit(game)
+      expect(game.getHeaders().White).toBe('A')
+      const again = new Draughts()
+      again.loadPdn(game.pdn())
+      expect(again.fen()).toBe(game.fen())
+    }
+  })
+
+  it('reads a closing bracket inside a header value', () => {
+    const game = new Draughts()
+    game.setHeader('Event', 'Open [A] 2024')
+    game.move('32-28')
+    const again = new Draughts()
+    again.loadPdn(game.pdn())
+    expect(again.getHeaders().Event).toBe('Open [A] 2024')
+    expect(again.history()).toEqual(['32-28'])
+    expect(() => again.loadPdn('[Event "A"')).toThrow(/unclosed header/)
+    expect(() => again.loadPdn('[Event A]')).toThrow(/invalid header/)
+  })
+
+  it('matches default tags in any letter case', () => {
+    const game = new Draughts()
+    game.loadPdn('[white "A"]\n[result "1-0"]\n\n1. 32-28')
+    expect(game.getHeaders()).toEqual({ GameType: '20', White: 'A', Black: '?', Result: '1-0' })
+    expect(game.pdn().endsWith('1-0')).toBe(true)
+  })
+
+  it('keeps every comment on one position', () => {
+    const game = new Draughts()
+    game.loadPdn('1. 32-28 {first} (32-27) {second} 18-23 *')
+    expect(game.getComments().map((entry) => entry.comment)).toEqual(['first second'])
+  })
+
+  it('sets the result of a start position that is already over', () => {
+    const game = new Draughts()
+    game.loadPdn('[FEN "B:W1:B"]')
+    expect(game.result()).toBe('1-0')
+    expect(game.getHeaders().Result).toBe('1-0')
+  })
+
   it('rejects the wrong game type, a broken comment, and moves after the result', () => {
     const game = new Draughts()
     expect(() => game.loadPdn('[GameType "21"]\n\n1. 32-28')).toThrow(/GameType 20/)

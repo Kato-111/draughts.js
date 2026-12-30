@@ -20,13 +20,15 @@ export function parsePdn(input: string): { headers: PdnHeader[]; tokens: PdnToke
       continue
     }
     if (source[i] !== '[') break
-    const close = source.indexOf(']', i)
-    if (close < 0) throw new Error('PDN: unclosed header')
-    const inside = source.slice(i + 1, close).trim()
-    const header = /^([A-Za-z0-9_]+)\s+"([^"]*)"$/.exec(inside)
-    if (!header) throw new Error(`PDN: invalid header [${inside}]`)
+    // Match the quoted value as a whole, because it may contain a ].
+    const header = /^\[\s*([A-Za-z0-9_]+)\s+"([^"]*)"\s*\]/.exec(source.slice(i))
+    if (!header) {
+      const close = source.indexOf(']', i)
+      if (close < 0) throw new Error('PDN: unclosed header')
+      throw new Error(`PDN: invalid header [${source.slice(i + 1, close).trim()}]`)
+    }
     headers.push({ key: header[1], value: header[2] })
-    i = close + 1
+    i += header[0].length
   }
   return { headers, tokens: tokenize(source.slice(i)) }
 }
