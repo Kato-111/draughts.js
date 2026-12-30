@@ -71,7 +71,7 @@ The other nine rows follow. Square 1 is the black man in the second cell of row 
 
 ## .clear()
 
-Removes every piece and sets white to move. White then has no pieces, so white has lost. History, comments, and both draw counts are cleared. Tags other than `Result` are kept. `Result` becomes `0-1`.
+Removes every piece and sets white to move. White then has no pieces, so white has lost. History, comments, and both draw counts are cleared. Tags other than `Result`, `SetUp`, and `FEN` are kept. `Result` becomes `0-1`.
 
 ```ts
 const draughts = new Draughts()
@@ -243,7 +243,7 @@ draughts.result()
 
 ## .load(fen)
 
-Replaces the board with `fen`. The move history, the comments, and both draw counts are cleared. The tags are kept, and `Result` is rewritten from the rules. An invalid FEN throws and leaves the old game in place.
+Replaces the board with `fen`. The move history, the comments, and both draw counts are cleared. The tags are kept, except `SetUp` and `FEN`, which named the old start position. `Result` is rewritten from the rules. An invalid FEN throws and leaves the old game in place.
 
 ```ts
 const draughts = new Draughts()

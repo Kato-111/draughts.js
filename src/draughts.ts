@@ -262,9 +262,11 @@ export class Draughts {
     const fen = parsed.headers.find((header) => header.key.toLowerCase() === 'fen')
     this.installFen(fen ? fen.value : START_FEN)
     this.headers = defaultHeaders()
-    for (const header of parsed.headers) this.headers.set(header.key, header.value)
-    if (![...this.headers.keys()].some((key) => key.toLowerCase() === 'result')) {
-      this.headers.set('Result', '*')
+    this.reflectResult()
+    const defaults = [...this.headers.keys()]
+    for (const { key, value } of parsed.headers) {
+      const known = defaults.find((name) => name.toLowerCase() === key.toLowerCase())
+      this.headers.set(known ?? key, value)
     }
     this.playTokens(parsed.tokens, strict)
   }
@@ -336,6 +338,10 @@ export class Draughts {
     this.endgamePlies = 0
     this.fullmove = 1
     this.cache = null
+    // These tags describe the start position that was just replaced.
+    for (const name of [...this.headers.keys()]) {
+      if (/^(setup|fen)$/i.test(name)) this.headers.delete(name)
+    }
     const key = this.positionKey()
     this.keys = [key]
     this.counts = new Map([[key, 1]])
@@ -407,7 +413,11 @@ export class Draughts {
       }
       if (depth > 0) continue
       if (token.type === 'comment') {
-        if (token.text) this.comments.set(this.fens.length - 1, token.text)
+        if (token.text) {
+          const ply = this.fens.length - 1
+          const previous = this.comments.get(ply)
+          this.comments.set(ply, previous ? `${previous} ${token.text}` : token.text)
+        }
         continue
       }
       if (token.type === 'result') {
